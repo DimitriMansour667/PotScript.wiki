@@ -1,5 +1,3 @@
-# Standard Library
-
 Every builtin lives in the global scope. Argument counts are enforced; `[x]` marks an
 optional argument.
 
