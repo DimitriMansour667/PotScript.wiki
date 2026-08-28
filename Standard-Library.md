@@ -88,6 +88,44 @@ while true {
 }
 ```
 
+## Inventories
+
+Sides are `up`, `down`, `north`, `south`, `east`, `west`, same as redstone. Reads look at
+whatever inventory-holding block is on that side — chest, barrel, furnace, hopper, shulker
+box, even a chest minecart parked in the space. Double chests are merged into one 54-slot
+container. A side with no inventory reads as `nil` (or `0`/`-1` where the function returns a
+number).
+
+| Function | Returns | Description |
+| --- | --- | --- |
+| `block(side)` | string | Registry id of the block on that side, e.g. `"minecraft:chest"`, `"minecraft:air"`. |
+| `inv_size(side)` | number or `nil` | Slot count, or `nil` if the neighbour has no inventory. |
+| `inv_get(side, slot)` | list or `nil` | `[item_id, count]`, or `nil` for an empty slot, an out-of-range slot, or no inventory. |
+| `inv_count(side, item)` | number | Total of `item` across every slot. `0` if there's no inventory. |
+| `inv_find(side, item)` | number | First slot holding `item`, or `-1` if not found / no inventory. |
+| `inv_move(from, to, [item], [max])` | number | Moves items from one neighbour to another; returns how many actually moved. |
+
+Item names take the same shorthand as block ids — `"coal"` resolves to `"minecraft:coal"`. A
+name that isn't in the item registry is a runtime error (`inv_count: unknown item 'coal_ore'`,
+say), not a silent `0`, so typos get caught instead of hidden.
+
+`inv_move` moves through the same slot rules a hopper would: which slot it lands in depends on
+which face of the target block is touched, so feeding a furnace from the side fills fuel while
+feeding it from above fills the input, exactly like placing a hopper there. Omit `item` to move
+anything; omit `max` to move as much as fits. `from` and `to` must be different sides.
+
+```
+print(block("north"))                    # minecraft:chest
+print(inv_count("north", "coal"))
+
+while true {
+    if inv_count("east", "coal") < 8 {
+        inv_move("north", "east", "coal", 8)   # feeds the furnace's fuel slot, hopper-style
+    }
+    sleep(20)
+}
+```
+
 ## World sensors
 
 | Function | Returns | Description |

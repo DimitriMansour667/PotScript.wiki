@@ -24,7 +24,7 @@ if value == nil { print("not set") }
 
 Common runtime errors: `undefined variable 'x'`, `expected a number, got string`,
 `division by zero`, `index N out of range`, `<fn> expects N argument(s), got M`,
-`nil is not callable`, `call stack overflow`.
+`nil is not callable`, `call stack overflow`, `unknown side 'x'`, `unknown item 'x'`.
 
 ---
 
@@ -46,6 +46,11 @@ Common runtime errors: `undefined variable 'x'`, `expected a number, got string`
 * **`sleep` counts game ticks, not seconds** — multiply seconds by 20.
 * **Unloaded pots vanish from the network**, and `send` to them returns `false`. Check the
   return value if delivery matters.
+* **A bad item name is an error, not a `0`.** `inv_count`/`inv_find`/`inv_move` throw on
+  anything not in the item registry, so a typo surfaces immediately.
+* **`inv_move` lands in the same slot a hopper would.** Which face you move into decides the
+  slot — e.g. a furnace takes fuel from the side and input from above — it isn't free-for-all
+  slot access.
 
 ---
 
