@@ -1,5 +1,3 @@
-# Quickstart
-
 ## Placing a pot
 
 1. Place a **Server Pot** (creative tab *PotScript*, or break/craft the block item).
