@@ -1,5 +1,3 @@
-# Errors & Gotchas
-
 ## Errors
 
 Two kinds, both printed into the console in red.
