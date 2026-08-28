@@ -1,5 +1,3 @@
-# Language Guide
-
 This page covers PotScript's syntax and core semantics: lexical structure, values and types,
 variables, operators, control flow and functions.
 
