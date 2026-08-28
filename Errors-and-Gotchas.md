@@ -51,6 +51,12 @@ Common runtime errors: `undefined variable 'x'`, `expected a number, got string`
 * **`inv_move` lands in the same slot a hopper would.** Which face you move into decides the
   slot — e.g. a furnace takes fuel from the side and input from above — it isn't free-for-all
   slot access.
+* **`sign_write` blanks any line you don't supply.** Passing a 2-element list clears lines 3
+  and 4, it doesn't leave them as-is.
+* **`entities()` counts players too**, typed as `"minecraft:player"` — filter them out if you
+  only want mobs.
+* **`rs_pulse`'s countdown keeps running even if the program stops** or the chunk unloads; only
+  `rs_set`/`rs_reset` on that side cancels it early.
 
 ---
 

@@ -107,6 +107,76 @@ while true {
 }
 ```
 
+## Mob alarm
+
+Watches for hostile mobs, shows the nearest one on a sign, and fires a redstone pulse (e.g.
+into a lamp or dispenser). Place a sign on the pot's north side and wire the top side to a
+lamp.
+
+```
+let hostiles = ["minecraft:zombie", "minecraft:skeleton", "minecraft:creeper",
+                "minecraft:spider", "minecraft:witch", "minecraft:enderman"]
+
+sign_write("north", ["mob alarm", "all clear"], "lime")
+
+while true {
+    let found = nil
+    let near = entities(12)
+    let i = 0
+    while i < len(near) {
+        # each entry is [type, name, distance], nearest first
+        if find(hostiles, near[i][0]) >= 0 {
+            found = near[i]
+            break
+        }
+        i = i + 1
+    }
+
+    if found != nil {
+        sign_write("north", ["! ALARM !", found[1], str(found[2]) + " blocks"], "red")
+        rs_pulse("up", 15, 10)
+        beep(20)
+    } else {
+        sign_write("north", ["mob alarm", "all clear"], "lime")
+    }
+    sleep(20)
+}
+```
+
+## Sign clock
+
+Keeps a sign updated with the in-game day and time, plus the real-world time. Place a sign on
+the pot's north side.
+
+```
+let side = "north"
+
+fn pad(n) {
+    if n < 10 { return "0" + str(n) }
+    return str(n)
+}
+
+while true {
+    # in-game clock: 0 ticks = 06:00, 24000 ticks per day
+    let t = daytime() % 24000
+    let hour = floor(t / 1000 + 6) % 24
+    let minute = floor((t % 1000) * 60 / 1000)
+
+    # real-world clock (UTC), from unix seconds
+    let now = realtime()
+    let rh = floor(now / 3600) % 24
+    let rm = floor(now / 60) % 60
+
+    sign_write(side, [
+        "day " + str(day()),
+        pad(hour) + ":" + pad(minute),
+        "real (UTC)",
+        pad(rh) + ":" + pad(rm)
+    ], "cyan")
+    sleep(20)
+}
+```
+
 ---
 
 **See also:** [Errors & Gotchas](Errors-and-Gotchas) · [Wiki Home](Home)

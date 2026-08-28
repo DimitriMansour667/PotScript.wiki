@@ -24,6 +24,7 @@ print("hello, " + name)
 | `daytime()` | number | Overworld clock time; 0–23999 per day cycle. |
 | `day()` | number | `floor(daytime() / 24000)` — the current day number. |
 | `uptime()` | number | Ticks since this program started (0 when not running). |
+| `realtime()` | number | Real-world Unix time, in whole seconds. |
 
 ```
 if daytime() > 13000 and daytime() < 23000 { print("night time") }
@@ -75,9 +76,13 @@ Sides are `up`, `down`, `north`, `south`, `east`, `west`. An unknown side is a r
 | --- | --- | --- |
 | `rs_set(side, level)` | `nil` | Emit `level` (clamped 0–15) out of that side. Both weak and strong power. |
 | `rs_get(side)` | number | The redstone signal the neighbour on that side is feeding into the pot. |
+| `rs_pulse(side, level, [ticks])` | `nil` | Emit `level` out of that side, then drop back to 0 after `ticks` game ticks (default 2). |
 | `rs_reset()` | `nil` | Set all six outputs to 0. |
 
 Output levels persist when the program stops and when the chunk unloads. `reboot` clears them.
+A pulse's countdown runs in the block entity's own tick, so it keeps counting even while the
+program is stopped or the chunk is unloaded; `rs_set`/`rs_reset` on that side cancels it.
+`ticks` must be positive.
 
 ```
 # repeater with a delay: mirror the east input onto the west output, 1s later
@@ -86,6 +91,27 @@ while true {
     sleep(20)
     rs_set("west", level)
 }
+```
+
+## Signs
+
+Sides are `up`, `down`, `north`, `south`, `east`, `west`, same as redstone. Looks at the sign
+block on that side, if any — standing signs, wall signs and hanging signs all work. Reads and
+writes always target the sign's **front** text (4 lines).
+
+| Function | Returns | Description |
+| --- | --- | --- |
+| `sign_read(side)` | list or `nil` | The 4 front-text lines as strings, or `nil` if there's no sign on that side. |
+| `sign_write(side, lines, [color])` | bool | Writes `lines` (a list of up to 4 elements, or a single value) to the sign's front text. `false` if there's no sign on that side. |
+
+`lines` shorter than 4 elements blanks out the remaining rows; a line over 48 characters is
+truncated. `color` is a dye color name (`"red"`, `"lime"`, `"cyan"`, ...) recoloring all 4
+lines; an unknown name is a runtime error.
+
+```
+sign_write("north", ["temperature", str(light()) + " light"], "cyan")
+let lines = sign_read("north")
+if lines != nil { print(lines[0]) }
 ```
 
 ## Inventories
@@ -159,6 +185,26 @@ while true {
         i = i + 1
     }
     sleep(40)
+}
+```
+
+## Mobs
+
+| Function | Returns | Description |
+| --- | --- | --- |
+| `entities([range])` | list | `[type, name, distance]` per living entity within `range` blocks (default 8, clamped 0–32), nearest first, capped at 32 results. |
+
+`type` is the entity's registry id, e.g. `"minecraft:zombie"` (players show as
+`"minecraft:player"`); `name` is its display name. `distance` is rounded to 1 decimal place.
+
+```
+let near = entities(12)
+let i = 0
+while i < len(near) {
+    if near[i][0] == "minecraft:creeper" {
+        say("creeper " + str(near[i][2]) + " blocks out!")
+    }
+    i = i + 1
 }
 ```
 

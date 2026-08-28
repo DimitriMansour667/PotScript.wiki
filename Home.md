@@ -19,12 +19,23 @@ For installing the mod, building from source, and the project layout, see the
 | **Inventories** | Inspect and move items in the chest, furnace, hopper or other container on any side, hopper-style. |
 | **Wifi** | Pots reach each other by hostname, at any distance, across dimensions. Send, broadcast, receive with a timeout. |
 | **Disk** | A key/value store that survives world reloads. |
-| **Sensors** | Position, dimension, biome, weather, light level, game time, day number. |
+| **Sensors** | Position, dimension, biome, weather, light level, game time, day number, real-world time. |
+| **Signs** | Read or write the 4 lines (and color) of any adjacent sign. |
+| **Mobs** | List nearby living entities by type, name and distance. |
 | **Players** | List nearby players by name, message them in chat, play note-block tones. |
 
 Programs are **metered**: the VM executes at most 5,000 instructions per game tick and then
 yields. An infinite loop is completely harmless — it can never stall the server tick. See
 [Execution Model](Execution-Model) for the details.
+
+## Memory Card
+
+The **Memory Card** (also in the *PotScript* creative tab) copies a program between pots
+without wifi. Sneak-right-click a pot to copy its program onto the card; right-click another
+pot to install it there, stopping whatever it was running. The tooltip shows which hostname
+the program came from and its size. The program is stored on the item itself, so it survives
+item frames, shulker boxes and hoppers — you can hand working code to another player, or mail
+it across the server.
 
 ## Pages
 
