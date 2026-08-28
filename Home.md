@@ -1,3 +1,5 @@
+# PotScript Wiki
+
 **Pot-sized programmable servers for Minecraft.** A Server Pot is a block the size of a
 flower pot that runs your own programs, written in **PotScript**, a small language built for
 the job. Each pot has a terminal, a persistent disk, six redstone outputs and a wifi radio
