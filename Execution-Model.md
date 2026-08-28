@@ -1,5 +1,3 @@
-# Execution Model
-
 ## Metered ticking
 
 The VM executes at most **5,000 instructions per game tick** (~100,000/second) and then
