@@ -1,5 +1,3 @@
-# Examples
-
 Complete, worked PotScript programs. See the [Standard Library](Standard-Library) page for
 the builtins used here.
 
