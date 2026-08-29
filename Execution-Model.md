@@ -10,13 +10,15 @@ never blocks the server. Consequences:
 
 ## Blocking calls
 
-Three builtins can park the VM. While parked it consumes no budget; the scheduler resumes it.
+Five builtins can park the VM. While parked it consumes no budget; the scheduler resumes it.
 
 | Call | Wakes when |
 | --- | --- |
 | `sleep(ticks)` | the given number of game ticks have elapsed |
 | `read()` | a line is typed into the terminal |
 | `recv()` / `recv(timeout)` | a message arrives, or the timeout expires (returning `nil`) |
+| `rs_wait([timeout])` | an incoming redstone signal changes, or the timeout expires (returning `nil`) |
+| `hear([timeout])` | a player chats within 16 blocks, or the timeout expires (returning `nil`) |
 
 `sleep(0)` (or any non-positive value) returns immediately without parking.
 
@@ -49,6 +51,8 @@ Three builtins can park the VM. While parked it consumes no budget; the schedule
 | Console scrollback | 200 lines, 256 cols |
 | Mailbox | 64 messages |
 | Terminal input queue | 16 lines |
+| Overheard-chat queue | 16 lines (oldest dropped first) |
+| Hologram text | 128 chars |
 | Disk | 256 keys, 64-char keys, 4,096-char values |
 
 Exceeding a runtime limit raises a normal script error (`string too long`, `list too long`,

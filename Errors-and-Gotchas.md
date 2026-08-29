@@ -34,7 +34,8 @@ Common runtime errors: `undefined variable 'x'`, `expected a number, got string`
 * **Assignment needs a prior `let`.** `x = 1` on a fresh name is a runtime error, not an
   implicit declaration.
 * **No closures, no nested functions.** Share state through globals.
-* **`<` and friends are numbers only** — you cannot sort strings with them.
+* **`<` and friends are numbers only** — you cannot compare strings with them (`sort` handles
+  a list of strings, though).
 * **Out-of-range indexing errors** rather than returning `nil`; check `len` first.
 * **Lists are shared references**, so `push(f(l), x)` may mutate the caller's list. Copy with
   `l + []` when you need a snapshot.
@@ -57,6 +58,15 @@ Common runtime errors: `undefined variable 'x'`, `expected a number, got string`
   only want mobs.
 * **`rs_pulse`'s countdown keeps running even if the program stops** or the chunk unloads; only
   `rs_set`/`rs_reset` on that side cancels it early.
+* **`for` walks the live list, not a copy.** Pushing to the list you're iterating extends the
+  loop; popping shortens it. Iterate `l + []` for a snapshot.
+* **`rs_wait` only sees changes while it's waiting.** A pulse that starts *and* ends between
+  two `rs_wait` calls (e.g. while the body is `sleep`ing) is missed — keep the body short, or
+  poll `rs_get` when you can't afford to miss edges.
+* **`hear` only queues chat while the program runs**, from players within 16 blocks, and the
+  queue keeps the newest 16 lines. Commands aren't chat, and the pot never hears its own `say`.
+* **The hologram outlives the program.** `display` text stays up after the program stops or
+  finishes; take it down with `display()` in the program, or `reboot` in the terminal.
 
 ---
 

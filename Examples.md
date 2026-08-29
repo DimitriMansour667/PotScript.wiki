@@ -90,15 +90,13 @@ let armed = true
 while true {
     if armed and rs_get("down") > 0 {
         say("intruder detected!", 32)
-        let i = 0
-        while i < 6 {
+        for i in range(6) {
             beep(24)
             rs_set("up", 15)
             sleep(5)
             rs_set("up", 0)
             beep(0)
             sleep(5)
-            i = i + 1
         }
         broadcast(["alarm", pos()])
         sleep(100)
@@ -121,15 +119,12 @@ sign_write("north", ["mob alarm", "all clear"], "lime")
 
 while true {
     let found = nil
-    let near = entities(12)
-    let i = 0
-    while i < len(near) {
+    for entry in entities(12) {
         # each entry is [type, name, distance], nearest first
-        if find(hostiles, near[i][0]) >= 0 {
-            found = near[i]
+        if contains(hostiles, entry[0]) {
+            found = entry
             break
         }
-        i = i + 1
     }
 
     if found != nil {
@@ -140,6 +135,48 @@ while true {
         sign_write("north", ["mob alarm", "all clear"], "lime")
     }
     sleep(20)
+}
+```
+
+## Doorbell that plays a tune
+
+Wire a button to any side. `rs_wait` sleeps until the signal changes, so the pot does no
+work at all between visitors.
+
+```
+let melody = [12, 16, 19, 24, 19, 24]
+
+while true {
+    let change = rs_wait()
+    if change[1] > 0 {
+        for note in melody {
+            tone("bell", note)
+            sleep(3)
+        }
+        say("someone is at the door", 24)
+    }
+}
+```
+
+## Talking vendor with a hologram
+
+A pot that advertises itself, listens to nearby chat, and hands out redstone when asked.
+Speak "open" near it to fire the output; ask "who" and it introduces itself.
+
+```
+sethost("vendor")
+display("say 'open' to open the vault\nsay 'who' for info")
+
+while true {
+    let msg = hear()
+    let text = lower(msg[1])
+    if contains(text, "open") {
+        say("opening for " + msg[0])
+        tone("pling", 19)
+        rs_pulse("down", 15, 60)
+    } else if contains(text, "who") {
+        say("I am " + hostname() + ", " + str(len(peers())) + " pots online")
+    }
 }
 ```
 

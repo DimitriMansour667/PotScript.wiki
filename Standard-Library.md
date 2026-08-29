@@ -45,6 +45,7 @@ chunks are **loaded**. Names are lowercase, 1–16 characters of `a-z 0-9 - _`.
 | `has_msg()` | bool | Whether a message is waiting. |
 | `recv()` | list | **Blocks** forever until a message arrives. |
 | `recv(timeout)` | list or `nil` | **Blocks** up to `timeout` ticks; `nil` on timeout. |
+| `ping(host)` | bool | Whether that hostname is reachable right now (loaded and online). |
 
 A received message is always a two-element list: `[sender_hostname, payload]`.
 
@@ -78,11 +79,16 @@ Sides are `up`, `down`, `north`, `south`, `east`, `west`. An unknown side is a r
 | `rs_get(side)` | number | The redstone signal the neighbour on that side is feeding into the pot. |
 | `rs_pulse(side, level, [ticks])` | `nil` | Emit `level` out of that side, then drop back to 0 after `ticks` game ticks (default 2). |
 | `rs_reset()` | `nil` | Set all six outputs to 0. |
+| `rs_wait([timeout])` | list or `nil` | **Blocks** until any incoming signal changes, up to `timeout` ticks (forever if omitted). Returns `[side, level]` for the side that changed, or `nil` on timeout. |
 
 Output levels persist when the program stops and when the chunk unloads. `reboot` clears them.
 A pulse's countdown runs in the block entity's own tick, so it keeps counting even while the
 program is stopped or the chunk is unloaded; `rs_set`/`rs_reset` on that side cancels it.
 `ticks` must be positive.
+
+`rs_wait` is the event-driven way to react to redstone: instead of polling `rs_get` in a
+loop, the program sleeps until an input actually changes, costing nothing per tick while it
+waits.
 
 ```
 # repeater with a delay: mirror the east input onto the west output, 1s later
@@ -90,6 +96,16 @@ while true {
     let level = rs_get("east")
     sleep(20)
     rs_set("west", level)
+}
+```
+
+```
+# doorbell: chime whenever the button on the north side is pressed
+while true {
+    let change = rs_wait()
+    if change[0] == "north" and change[1] > 0 {
+        tone("bell", 19)
+    }
 }
 ```
 
@@ -161,6 +177,7 @@ while true {
 | `biome()` | string | Biome id, e.g. `"minecraft:plains"`. |
 | `weather()` | string | `"clear"`, `"rain"` or `"thunder"`. |
 | `light()` | number | Light level (0–15) of the block directly above the pot. |
+| `moon()` | number | Moon phase 0–7; 0 is the full moon. |
 
 ## Players and sound
 
@@ -168,23 +185,56 @@ while true {
 | --- | --- | --- |
 | `players([range])` | list | Names of players within `range` blocks (default 16, clamped 0–64). |
 | `say(text, [range])` | number | Sends `<hostname> text` to nearby players' chat; returns how many were reached. Text is truncated at 256 chars. |
+| `hear([timeout])` | list or `nil` | **Blocks** until a player chats within 16 blocks of the pot, up to `timeout` ticks (forever if omitted). Returns `[player, text]`, or `nil` on timeout. |
 | `beep([pitch])` | `nil` | Plays a note block "bit" sound. `pitch` is a semitone 0–24, default 12 (F#4, the natural pitch). |
+| `tone(instrument, note)` | `nil` | Plays any note-block instrument at semitone `note` 0–24. An unknown instrument is a runtime error. |
+| `instruments()` | list | Every instrument name `tone` accepts: `"harp"`, `"bass"`, `"bell"`, `"flute"`, `"pling"`, the trumpets, and the rest of the note-block roster. |
+
+Chat is only overheard while a program is running; up to 16 lines queue while the program is
+busy, oldest dropped first. The pot does not hear its own `say`, and commands are not chat.
 
 ```
 # greeter
 let seen = []
 while true {
-    let here = players(8)
-    let i = 0
-    while i < len(here) {
-        if find(seen, here[i]) < 0 {
-            say("welcome, " + here[i])
+    for name in players(8) {
+        if not contains(seen, name) {
+            say("welcome, " + name)
             beep(18)
-            push(seen, here[i])
+            push(seen, name)
         }
-        i = i + 1
     }
     sleep(40)
+}
+```
+
+```
+# a pot you can talk to
+while true {
+    let msg = hear()
+    if contains(lower(msg[1]), "open sesame") {
+        say("as you wish, " + msg[0])
+        rs_pulse("down", 15, 40)
+    }
+}
+```
+
+## Hologram display
+
+| Function | Returns | Description |
+| --- | --- | --- |
+| `display(text)` | `nil` | Floats `text` above the pot as a hologram, visible to everyone. Truncated at 128 chars; `"\n"` breaks lines. |
+| `display()` | `nil` | Takes the hologram down (so does `display("")`). |
+
+The hologram is a real text display entity: it survives world reloads and keeps showing its
+last text while the program is stopped. Breaking the pot, or the `reboot` terminal command,
+removes it.
+
+```
+# a live clock face
+while true {
+    display("day " + str(day()) + "\n" + weather())
+    sleep(100)
 }
 ```
 
@@ -198,13 +248,10 @@ while true {
 `"minecraft:player"`); `name` is its display name. `distance` is rounded to 1 decimal place.
 
 ```
-let near = entities(12)
-let i = 0
-while i < len(near) {
-    if near[i][0] == "minecraft:creeper" {
-        say("creeper " + str(near[i][2]) + " blocks out!")
+for entry in entities(12) {
+    if entry[0] == "minecraft:creeper" {
+        say("creeper " + str(entry[2]) + " blocks out!")
     }
-    i = i + 1
 }
 ```
 
@@ -245,6 +292,10 @@ let items = split(load("items") or "", ",")
 | `abs(x)` `sqrt(x)` | number | Absolute value, square root. |
 | `pow(a, b)` | number | `a` to the power `b`. |
 | `min(a, b)` `max(a, b)` | number | Exactly two arguments. |
+| `clamp(x, lo, hi)` | number | `x` limited to `[lo, hi]`. Errors if `hi < lo`. |
+| `sin(x)` `cos(x)` `tan(x)` | number | Trigonometry, in radians. |
+| `atan2(y, x)` | number | The angle of the vector `(x, y)`, in radians. |
+| `pi()` | number | `3.14159...`, for the trig functions. |
 
 ## Values and conversion
 
@@ -265,6 +316,10 @@ let items = split(load("items") or "", ",")
 | `join(list, sep)` | string | Joins stringified elements. |
 | `sub(s, from, [to])` | string | Substring; both bounds are clamped into range, so it never errors. `to` defaults to the end. |
 | `find(s, needle)` | number | Index of the first occurrence, or `-1`. |
+| `contains(s, needle)` | bool | Whether `s` has `needle` as a substring. |
+| `replace(s, old, new)` | string | Every occurrence of `old` swapped for `new`. Errors if `old` is empty. |
+| `starts(s, prefix)` `ends(s, suffix)` | bool | Whether `s` begins/ends with the given text. |
+| `repeat(s, n)` | string | `s` concatenated `n` times. |
 | `chr(n)` | string | The character with code `n`. |
 | `ord(s)` | number | Code of the first character. Errors on an empty string. |
 
@@ -275,12 +330,17 @@ let items = split(load("items") or "", ",")
 | `push(list, value)` | list | Appends and returns the same list (so calls chain). |
 | `pop(list)` | value | Removes and returns the last element. Errors when empty. |
 | `remove(list, i)` | value | Removes and returns index `i`; negative indices count from the end. |
+| `insert(list, i, value)` | list | Inserts before index `i` (negative counts from the end; `len(list)` appends); returns the same list. |
 | `find(list, value)` | number | Index of the first equal element, or `-1`. |
+| `contains(list, value)` | bool | Whether the list has an equal element. |
+| `sort(list)` | list | Sorts **in place**, ascending; the elements must be all numbers or all strings. Returns the same list. |
+| `reverse(list)` | list | Reverses **in place** and returns the same list. |
+| `slice(list, from, [to])` | list | A **new** list of `[from, to)`; both bounds are clamped, so it never errors. `to` defaults to the end. |
 | `range([from,] to)` | list | `[from, from+1, ..., to-1]`; `from` defaults to 0. The end is exclusive. |
 | `len(list)` | number | Element count. |
 
-`find` dispatches on its first argument: given a list it searches by equality, given a string
-it searches for a substring.
+`find` and `contains` dispatch on their first argument: given a list they search by equality,
+given a string they search for a substring.
 
 ---
 

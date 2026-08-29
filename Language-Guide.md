@@ -38,7 +38,7 @@ Letters (`a`–`z`, `A`–`Z`), `_`, and digits after the first character. Case 
 ### Keywords
 
 ```
-let  fn  if  else  while  return  break  continue
+let  fn  if  else  while  for  in  return  break  continue
 and  or  not  true  false  nil
 ```
 
@@ -262,19 +262,32 @@ while i < 10 {
 }
 ```
 
-`while` is the only loop. `break` and `continue` are compile errors outside a loop; both
-correctly discard the locals of the scopes they exit.
+`break` and `continue` are compile errors outside a loop; both correctly discard the locals
+of the scopes they exit.
 
-There is no `for` loop — iterate with `while`, or with `range`:
+### for
 
 ```
-let xs = range(5)          # [0, 1, 2, 3, 4]
-let i = 0
-while i < len(xs) {
-    print(xs[i])
-    i = i + 1
+for x in [10, 20, 30] {
+    print(x)
+}
+
+for i in range(5) {        # 0 1 2 3 4
+    print(i)
+}
+
+for ch in "abc" {          # "a" "b" "c"
+    print(ch)
 }
 ```
+
+`for` iterates the elements of a list, or the characters of a string, front to back. The
+loop variable is a fresh local scoped to the body; it does not leak, and assigning to it does
+not affect the collection. `break` and `continue` work exactly as in `while`.
+
+The loop walks the list itself, not a copy: the length is re-checked every pass, so a body
+that pushes or pops the list it is iterating changes how far the loop runs. Iterating
+anything that is not a list or string is a runtime error.
 
 ### Blocks
 

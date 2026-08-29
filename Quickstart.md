@@ -46,10 +46,12 @@ The terminal only stays connected while you are within **16 blocks** of the pot.
 | `hostname` | Show this pot's hostname |
 | `hostname <name>` | Rename the pot on the wifi network |
 | `scan` | List every reachable host |
+| `ping <host>` | Check whether a host is online |
 | `ls` | List disk keys and abbreviated values |
 | `rm <key>` | Delete a disk key |
+| `df` | Show disk usage |
 | `clear` | Clear the console |
-| `reboot` | Stop the program, reset redstone, clear console |
+| `reboot` | Stop the program, reset redstone, clear console, take down the hologram |
 
 ### While a program is running
 

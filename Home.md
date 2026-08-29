@@ -14,15 +14,17 @@ For installing the mod, building from source, and the project layout, see the
 | | |
 | --- | --- |
 | **Terminal** | Right-click the pot for a console with a command line and a built-in code editor. |
-| **PotScript** | A complete little language: variables, functions, lists, strings, control flow, recursion — compiled to bytecode and run on a stack VM. |
-| **Redstone** | Read the signal on any of the six sides, and emit 0–15 out of any of them. |
+| **PotScript** | A complete little language: variables, functions, lists, strings, `if`/`while`/`for`, recursion — compiled to bytecode and run on a stack VM. |
+| **Redstone** | Read the signal on any of the six sides, emit 0–15 out of any of them — or park on `rs_wait()` and wake only when an input changes. |
 | **Inventories** | Inspect and move items in the chest, furnace, hopper or other container on any side, hopper-style. |
 | **Wifi** | Pots reach each other by hostname, at any distance, across dimensions. Send, broadcast, receive with a timeout. |
 | **Disk** | A key/value store that survives world reloads. |
 | **Sensors** | Position, dimension, biome, weather, light level, game time, day number, real-world time. |
 | **Signs** | Read or write the 4 lines (and color) of any adjacent sign. |
 | **Mobs** | List nearby living entities by type, name and distance. |
-| **Players** | List nearby players by name, message them in chat, play note-block tones. |
+| **Players** | List nearby players by name, message them in chat — and overhear what they say back with `hear()`. |
+| **Hologram** | Float live text above the pot with `display()`, visible to everyone. |
+| **Music** | `tone()` plays every note-block instrument at any pitch; wire pots together for a band. |
 
 Programs are **metered**: the VM executes at most 5,000 instructions per game tick and then
 yields. An infinite loop is completely harmless — it can never stall the server tick. See
