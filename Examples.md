@@ -11,11 +11,12 @@ fn hms(ticks) {
     return str(floor(secs / 60)) + "m" + str(secs % 60) + "s"
 }
 
+let sorter = getBlock("up")
 let pulses = num(load("pulses") or "0")
 while true {
-    rs_set("up", 15)
+    sorter.rs_set(15)
     sleep(4)
-    rs_set("up", 0)
+    sorter.rs_set(0)
     pulses = pulses + 1
     store("pulses", pulses)
     broadcast(["pulse", pulses, hms(uptime())])
@@ -86,15 +87,17 @@ while true {
 
 ```
 sethost("alarm")
+let tripwire = getBlock("down")
+let siren = getBlock("up")
 let armed = true
 while true {
-    if armed and rs_get("down") > 0 {
+    if armed and tripwire.rs_get() > 0 {
         say("intruder detected!", 32)
         for i in range(6) {
             beep(24)
-            rs_set("up", 15)
+            siren.rs_set(15)
             sleep(5)
-            rs_set("up", 0)
+            siren.rs_set(0)
             beep(0)
             sleep(5)
         }
@@ -115,7 +118,9 @@ lamp.
 let hostiles = ["minecraft:zombie", "minecraft:skeleton", "minecraft:creeper",
                 "minecraft:spider", "minecraft:witch", "minecraft:enderman"]
 
-sign_write("north", ["mob alarm", "all clear"], "lime")
+let sign = getBlock("north")
+let lamp = getBlock("up")
+sign.write(["mob alarm", "all clear"], "lime")
 
 while true {
     let found = nil
@@ -128,11 +133,11 @@ while true {
     }
 
     if found != nil {
-        sign_write("north", ["! ALARM !", found[1], str(found[2]) + " blocks"], "red")
-        rs_pulse("up", 15, 10)
+        sign.write(["! ALARM !", found[1], str(found[2]) + " blocks"], "red")
+        lamp.rs_pulse(15, 10)
         beep(20)
     } else {
-        sign_write("north", ["mob alarm", "all clear"], "lime")
+        sign.write(["mob alarm", "all clear"], "lime")
     }
     sleep(20)
 }
@@ -165,6 +170,7 @@ Speak "open" near it to fire the output; ask "who" and it introduces itself.
 
 ```
 sethost("vendor")
+let vault = getBlock("down")
 display("say 'open' to open the vault\nsay 'who' for info")
 
 while true {
@@ -173,7 +179,7 @@ while true {
     if contains(text, "open") {
         say("opening for " + msg[0])
         tone("pling", 19)
-        rs_pulse("down", 15, 60)
+        vault.rs_pulse(15, 60)
     } else if contains(text, "who") {
         say("I am " + hostname() + ", " + str(len(peers())) + " pots online")
     }
@@ -186,7 +192,7 @@ Keeps a sign updated with the in-game day and time, plus the real-world time. Pl
 the pot's north side.
 
 ```
-let side = "north"
+let sign = getBlock("north")
 
 fn pad(n) {
     if n < 10 { return "0" + str(n) }
@@ -204,7 +210,7 @@ while true {
     let rh = floor(now / 3600) % 24
     let rm = floor(now / 60) % 60
 
-    sign_write(side, [
+    sign.write([
         "day " + str(day()),
         pad(hour) + ":" + pad(minute),
         "real (UTC)",

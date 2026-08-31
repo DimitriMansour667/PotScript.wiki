@@ -15,6 +15,7 @@ For installing the mod, building from source, and the project layout, see the
 | --- | --- |
 | **Terminal** | Right-click the pot for a console with a command line and a built-in code editor. |
 | **PotScript** | A complete little language: variables, functions, lists, strings, `if`/`while`/`for`, recursion — compiled to bytecode and run on a stack VM. |
+| **Blocks** | `getBlock(side)` hands you an object for any neighbour; redstone, inventories and signs are methods on it — `chest.move_inv(furnace, "coal")`. |
 | **Redstone** | Read the signal on any of the six sides, emit 0–15 out of any of them — or park on `rs_wait()` and wake only when an input changes. |
 | **Inventories** | Inspect and move items in the chest, furnace, hopper or other container on any side, hopper-style. |
 | **Wifi** | Pots reach each other by hostname, at any distance, across dimensions. Send, broadcast, receive with a timeout. |

@@ -49,7 +49,8 @@ for the rest of the program.
 
 Decimal only, always 64-bit floating point: `42`, `3.14`, `0.5`. There is no hex, no
 exponent notation, and no leading-dot form (`.5` is invalid — write `0.5`). A trailing dot is
-not part of the number (`5.` lexes as `5` followed by an error).
+not part of the number: `5.` lexes as `5` followed by the member-access dot, which is a
+compile error without a name after it.
 
 ### Strings
 
@@ -63,17 +64,18 @@ print("tab\there\nnew line")
 ### Operators and punctuation
 
 ```
-+  -  *  /  %        ( )  [ ]  { }  ,
++  -  *  /  %        ( )  [ ]  { }  ,  .
 =  ==  !=  <  <=  >  >=
 ```
 
-A bare `!` is a compile error: use `not` for negation and `!=` for inequality.
+A bare `!` is a compile error: use `not` for negation and `!=` for inequality. The dot is
+member access — it calls methods on objects like the block handles from `getBlock`.
 
 ---
 
 ## Values and types
 
-Six types, reported by `type(x)`:
+Seven types, reported by `type(x)`:
 
 | Type name | Values |
 | --- | --- |
@@ -83,6 +85,7 @@ Six types, reported by `type(x)`:
 | `string` | UTF-16 text |
 | `list` | mutable, heterogeneous, 0-indexed |
 | `function` | user functions and builtins |
+| `block` | block handles from `getBlock` — see [Standard Library § Blocks](Standard-Library#blocks) |
 
 ### Truthiness
 
@@ -213,6 +216,26 @@ print(word[0])      # "p"
 print(word[-1])     # "t"
 ```
 
+### Member access
+
+`x.name` reads a member of an object; `x.name(...)` calls it as a method. Today the only
+objects are the **block handles** returned by `getBlock` — every block operation is a method
+on one:
+
+```
+let chest = getBlock("north")
+chest.rs_set(15)
+print(chest.count("coal"))
+chest.move_inv(getBlock("east"), "coal", 8)
+```
+
+* Using `.` on anything that is not an object is a runtime error
+  (`'.foo' needs an object like a block, not number`), and so is asking an object for a
+  member it does not have.
+* A member cannot be assigned to: `chest.count = 1` is a compile error.
+* A method is an ordinary value — `let f = chest.rs_set` gives a function you can pass
+  around and call later; it stays bound to that block.
+
 ### Precedence
 
 Lowest to highest:
@@ -226,7 +249,7 @@ and
 +  -
 *  /  %
 -x  not x               (unary)
-f(...)   x[...]         (call, index)
+f(...)   x[...]  x.m    (call, index, member)
 ```
 
 All binary operators are left-associative. Parentheses group as usual.
