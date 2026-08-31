@@ -7,11 +7,10 @@
 
 ```
 # blink a redstone lamp above the pot, once a second
-let lamp = getBlock("up")
 let on = false
 while true {
     on = not on
-    if on { lamp.rs_set(15) } else { lamp.rs_set(0) }
+    if on { rs_set("up", 15) } else { rs_set("up", 0) }
     print("lamp is " + str(on))
     sleep(20)
 }

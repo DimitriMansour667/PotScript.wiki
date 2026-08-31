@@ -1,10 +1,6 @@
 Every builtin lives in the global scope. Argument counts are enforced; `[x]` marks an
 optional argument.
 
-The world around the pot is reached through **block handles**: `getBlock(side)` returns an
-object, and everything you do to that block — redstone, inventories, signs — is a method
-called with a dot, like `chest.move_inv(furnace)`. See [Blocks](#blocks) below.
-
 ## Console
 
 | Function | Returns | Description |
@@ -59,69 +55,29 @@ function raises `send: cannot send a function`. Payloads are deep-copied on deli
 ```
 # door controller
 sethost("door")
-let door = getBlock("north")
 while true {
     let msg = recv()
     let from = msg[0]
     let body = msg[1]
     if body == "open" {
-        door.rs_set(15)
+        rs_set("north", 15)
         send(from, "ok")
     } else if body == "close" {
-        door.rs_set(0)
+        rs_set("north", 0)
         send(from, "ok")
     }
 }
 ```
 
-## Blocks
+## Redstone
 
-`getBlock(side)` returns a **block handle** — an object standing for the neighbour on that
-side. Sides are `up`, `down`, `north`, `south`, `east`, `west`; an unknown side is a runtime
-error. Everything you do to a neighbouring block is a method on its handle, called with a
-dot.
+Sides are `up`, `down`, `north`, `south`, `east`, `west`. An unknown side is a runtime error.
 
 | Function | Returns | Description |
 | --- | --- | --- |
-| `getBlock(side)` | block | A handle to the neighbour on that side. |
-| `getBlock(side, kind)` | block or `nil` | Same, but `nil` unless the block matches `kind`: `"chest"` (anything with an inventory), `"sign"`, or a block id — `"minecraft:barrel"` or just `"barrel"`. |
-
-A handle is **live**: it stands for the side, not for the block that happened to be there
-when `getBlock` ran. Every method looks at the world again at call time, so swapping the
-chest for a furnace never strands your variable — and asking a broken chest for items errors
-loudly instead of going stale.
-
-Methods every block has:
-
-| Method | Returns | Description |
-| --- | --- | --- |
-| `b.id()` | string | Registry id of the block, e.g. `"minecraft:chest"`, `"minecraft:air"`. |
-| `b.side()` | string | The side this handle looks at, e.g. `"up"`. |
-| `b.is_air()` | bool | Whether the space is currently air. |
-| `b.has_inv()` | bool | Whether the block currently has an inventory. |
-| `b.is_sign()` | bool | Whether the block is currently a sign. |
-
-```
-let b = getBlock("north")
-print(b.id())                        # minecraft:chest
-print(str(b))                        # <block north>
-
-let chest = getBlock("north", "chest")
-if chest == nil { print("no chest on the north side") }
-```
-
-Two handles are equal (`==`) when they look at the same side. `type(b)` reports `"block"`.
-
-## Redstone
-
-Redstone is per-side, so reading and emitting live on the block handle. `rs_reset` and
-`rs_wait` concern all six sides at once and stay global.
-
-| Method / function | Returns | Description |
-| --- | --- | --- |
-| `b.rs_set(level)` | `nil` | Emit `level` (clamped 0–15) toward that block. Both weak and strong power. |
-| `b.rs_get()` | number | The redstone signal that block is feeding into the pot. |
-| `b.rs_pulse(level, [ticks])` | `nil` | Emit `level`, then drop back to 0 after `ticks` game ticks (default 2). |
+| `rs_set(side, level)` | `nil` | Emit `level` (clamped 0–15) out of that side. Both weak and strong power. |
+| `rs_get(side)` | number | The redstone signal the neighbour on that side is feeding into the pot. |
+| `rs_pulse(side, level, [ticks])` | `nil` | Emit `level` out of that side, then drop back to 0 after `ticks` game ticks (default 2). |
 | `rs_reset()` | `nil` | Set all six outputs to 0. |
 | `rs_wait([timeout])` | list or `nil` | **Blocks** until any incoming signal changes, up to `timeout` ticks (forever if omitted). Returns `[side, level]` for the side that changed, or `nil` on timeout. |
 
@@ -136,12 +92,10 @@ waits.
 
 ```
 # repeater with a delay: mirror the east input onto the west output, 1s later
-let src = getBlock("east")
-let dst = getBlock("west")
 while true {
-    let level = src.rs_get()
+    let level = rs_get("east")
     sleep(20)
-    dst.rs_set(level)
+    rs_set("west", level)
 }
 ```
 
@@ -155,64 +109,62 @@ while true {
 }
 ```
 
-## Chests and inventories
-
-Any handle whose `has_inv()` is true acts as a chest — chest, barrel, furnace, hopper,
-shulker box, even a chest minecart parked in the space. Double chests are merged into one
-54-slot container. The inventory methods **error** on a block without one; check `has_inv()`
-first, or grab the handle with `getBlock(side, "chest")` and test for `nil` once.
-
-| Method | Returns | Description |
-| --- | --- | --- |
-| `c.size()` | number | Slot count. |
-| `c.get(slot)` | list or `nil` | `[item_id, count]`, or `nil` for an empty or out-of-range slot. |
-| `c.count(item)` | number | Total of `item` across every slot. |
-| `c.find(item)` | number | First slot holding `item`, or `-1` if not found. |
-| `c.move_inv(to, [item], [max])` | number | Moves items into `to` — another block handle, or a side name; returns how many actually moved. |
-
-Item names take the same shorthand as block ids — `"coal"` resolves to `"minecraft:coal"`. A
-name that isn't in the item registry is a runtime error (`count: unknown item 'coal_ore'`,
-say), not a silent `0`, so typos get caught instead of hidden.
-
-`move_inv` moves through the same slot rules a hopper would: which slot it lands in depends on
-which face of the target block is touched, so feeding a furnace from the side fills fuel while
-feeding it from above fills the input, exactly like placing a hopper there. Omit `item` to move
-anything; omit `max` to move as much as fits. Source and target must be different sides.
-
-```
-let chest = getBlock("north")
-let furnace = getBlock("east")
-print(chest.id())                        # minecraft:chest
-print(chest.count("coal"))
-
-while true {
-    if furnace.count("coal") < 8 {
-        chest.move_inv(furnace, "coal", 8)   # feeds the furnace's fuel slot, hopper-style
-    }
-    sleep(20)
-}
-```
-
 ## Signs
 
-A handle whose `is_sign()` is true acts as a sign — standing signs, wall signs and hanging
-signs all work. Reads and writes always target the sign's **front** text (4 lines); both
-methods **error** on a block that is not a sign.
+Sides are `up`, `down`, `north`, `south`, `east`, `west`, same as redstone. Looks at the sign
+block on that side, if any — standing signs, wall signs and hanging signs all work. Reads and
+writes always target the sign's **front** text (4 lines).
 
-| Method | Returns | Description |
+| Function | Returns | Description |
 | --- | --- | --- |
-| `s.read()` | list | The 4 front-text lines as strings. |
-| `s.write(lines, [color])` | `nil` | Writes `lines` (a list of up to 4 elements, or a single value) to the sign's front text. |
+| `sign_read(side)` | list or `nil` | The 4 front-text lines as strings, or `nil` if there's no sign on that side. |
+| `sign_write(side, lines, [color])` | bool | Writes `lines` (a list of up to 4 elements, or a single value) to the sign's front text. `false` if there's no sign on that side. |
 
 `lines` shorter than 4 elements blanks out the remaining rows; a line over 48 characters is
 truncated. `color` is a dye color name (`"red"`, `"lime"`, `"cyan"`, ...) recoloring all 4
 lines; an unknown name is a runtime error.
 
 ```
-let sign = getBlock("north", "sign")
-if sign != nil {
-    sign.write(["temperature", str(light()) + " light"], "cyan")
-    print(sign.read()[0])
+sign_write("north", ["temperature", str(light()) + " light"], "cyan")
+let lines = sign_read("north")
+if lines != nil { print(lines[0]) }
+```
+
+## Inventories
+
+Sides are `up`, `down`, `north`, `south`, `east`, `west`, same as redstone. Reads look at
+whatever inventory-holding block is on that side — chest, barrel, furnace, hopper, shulker
+box, even a chest minecart parked in the space. Double chests are merged into one 54-slot
+container. A side with no inventory reads as `nil` (or `0`/`-1` where the function returns a
+number).
+
+| Function | Returns | Description |
+| --- | --- | --- |
+| `block(side)` | string | Registry id of the block on that side, e.g. `"minecraft:chest"`, `"minecraft:air"`. |
+| `inv_size(side)` | number or `nil` | Slot count, or `nil` if the neighbour has no inventory. |
+| `inv_get(side, slot)` | list or `nil` | `[item_id, count]`, or `nil` for an empty slot, an out-of-range slot, or no inventory. |
+| `inv_count(side, item)` | number | Total of `item` across every slot. `0` if there's no inventory. |
+| `inv_find(side, item)` | number | First slot holding `item`, or `-1` if not found / no inventory. |
+| `inv_move(from, to, [item], [max])` | number | Moves items from one neighbour to another; returns how many actually moved. |
+
+Item names take the same shorthand as block ids — `"coal"` resolves to `"minecraft:coal"`. A
+name that isn't in the item registry is a runtime error (`inv_count: unknown item 'coal_ore'`,
+say), not a silent `0`, so typos get caught instead of hidden.
+
+`inv_move` moves through the same slot rules a hopper would: which slot it lands in depends on
+which face of the target block is touched, so feeding a furnace from the side fills fuel while
+feeding it from above fills the input, exactly like placing a hopper there. Omit `item` to move
+anything; omit `max` to move as much as fits. `from` and `to` must be different sides.
+
+```
+print(block("north"))                    # minecraft:chest
+print(inv_count("north", "coal"))
+
+while true {
+    if inv_count("east", "coal") < 8 {
+        inv_move("north", "east", "coal", 8)   # feeds the furnace's fuel slot, hopper-style
+    }
+    sleep(20)
 }
 ```
 
@@ -258,12 +210,11 @@ while true {
 
 ```
 # a pot you can talk to
-let vault = getBlock("down")
 while true {
     let msg = hear()
     if contains(lower(msg[1]), "open sesame") {
         say("as you wish, " + msg[0])
-        vault.rs_pulse(15, 40)
+        rs_pulse("down", 15, 40)
     }
 }
 ```
@@ -352,7 +303,7 @@ let items = split(load("items") or "", ",")
 | --- | --- | --- |
 | `str(x)` | string | The printed form of any value. |
 | `num(x)` | number or `nil` | Parses a string (whitespace trimmed); passes numbers through; returns `nil` if unparseable. Errors on bools, lists and nil. |
-| `type(x)` | string | `"nil"`, `"bool"`, `"number"`, `"string"`, `"list"`, `"function"` or `"block"`. |
+| `type(x)` | string | `"nil"`, `"bool"`, `"number"`, `"string"`, `"list"` or `"function"`. |
 | `len(x)` | number | Length of a string or list. Errors on anything else. |
 
 ## Strings
